@@ -126,6 +126,10 @@ export function problem(name, value) {
       return Color.fromHex(value) ? null : 'Use a hex color such as #1a73e8';
     case 'pixels':
       return /^\d{1,4}(px)?$/.test(value) && parseInt(value, 10) > 0 ? null : 'Use a size in pixels such as 130';
+    case 'image':
+      return EXTENSIONS[name].includes(value.split('.').pop().toLowerCase())
+        ? null
+        : `Use one of these file types: ${EXTENSIONS[name].join(', ')}`;
     default:
       return null;
   }
@@ -157,6 +161,51 @@ export function envFile(values) {
 /** Symfony expands $ inside double quotes, and nothing inside single quotes. */
 function quote(value) {
   return /[$"\\]/.test(value) && !value.includes("'") ? `'${value}'` : `"${value.replace(/[$"\\]/g, '\\$&')}"`;
+}
+
+/**
+ * Finds the settings in the text of an .env file, in the way Symfony reads it.
+ *
+ * Returns the values of known settings, the names of unknown ones, and the names of
+ * settings that refer to other variables, whose values are not known here.
+ */
+export function parseEnv(text) {
+  const values = {};
+  const unknown = new Set();
+  const variables = new Set();
+
+  for (const [, name, source] of text.matchAll(/^[ \t]*(?:export[ \t]+)?WHITELABEL_(\w+)=(.*?)\r?$/gm)) {
+    if (!Object.hasOwn(TYPES, name)) {
+      unknown.add(name);
+      continue;
+    }
+    const { value, variable } = unquote(source, TYPES[name] === 'color');
+    values[name] = value.trim(); // the last one counts, also when it is empty
+    if (variable) variables.add(name);
+    else variables.delete(name);
+  }
+  return { values, unknown: [...unknown], variables: [...variables] };
+}
+
+function unquote(source, isColor) {
+  // Symfony takes an unquoted color for a comment. What was meant is clear, and it gets quotes when it is copied.
+  const color = isColor && /^[ \t]*(#[0-9a-f]{3}(?:[0-9a-f]{3})?)[ \t]*$/i.exec(source);
+  if (color) return { value: color[1], variable: false };
+  if (/^[ \t]*(#.*)?$/.test(source)) return { value: '', variable: false };
+
+  let value = '';
+  let variable = false;
+  // One value can have several parts: "in double quotes", 'in single quotes' and without quotes.
+  for (const [part, double, single] of source.matchAll(/"((?:\\.|[^"\\])*)"|'([^']*)'|(?:\\.|[^"'\\\s]|\s+(?![\s#]|$))+|\s+#.*$/g)) {
+    if (single !== undefined) {
+      value += single;
+    } else if (double !== undefined || !/^\s+#/.test(part)) {
+      const escaped = double ?? part;
+      variable ||= /(?<!\\)(?:\\\\)*\$[A-Za-z_{(]/.test(escaped);
+      value += escaped.replace(/\\([$"'\\])/g, (all, character) => (character === "'" && double !== undefined ? all : character));
+    }
+  }
+  return { value, variable };
 }
 
 /** Repeated to outweigh Mautic's own [theme][accent] selectors. */
