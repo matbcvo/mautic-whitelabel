@@ -10,9 +10,9 @@ if (!dir) {
 
 export const admin = { username: 'admin', password: 'Maut1cR0cks!' };
 
-export const acme = {
-  WHITELABEL_BRAND: 'Acme',
-  WHITELABEL_FOOTER: '© {year} Acme Ltd',
+export const example = {
+  WHITELABEL_BRAND: 'Example',
+  WHITELABEL_FOOTER: '© {year} Example Ltd',
   WHITELABEL_PRIMARY_COLOR: '#0f766e',
   WHITELABEL_SIDEBAR_BACKGROUND: '#134e4a',
   WHITELABEL_LOGIN_BACKGROUND: '#ccfbf1',

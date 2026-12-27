@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { acme, admin, cleanUp, console_, expectImage, logIn, style, writeEnv } from './mautic';
+import { example, admin, cleanUp, console_, expectImage, logIn, style, writeEnv } from './mautic';
 
 const teal = 'rgb(15, 118, 110)'; // WHITELABEL_PRIMARY_COLOR
 const darkTeal = 'rgb(19, 78, 74)'; // WHITELABEL_SIDEBAR_BACKGROUND
@@ -11,7 +11,7 @@ test.beforeAll(() => {
 test.afterAll(cleanUp);
 
 test('changes nothing before the command has run', async ({ page }) => {
-  writeEnv(acme);
+  writeEnv(example);
 
   await page.goto('/s/login');
   await expect(page).toHaveTitle('Mautic');
@@ -22,7 +22,7 @@ test('changes nothing before the command has run', async ({ page }) => {
 test.describe('with branding', () => {
   // Nothing in these tests clears the cache: the command alone has to be enough.
   test.beforeAll(() => {
-    writeEnv(acme);
+    writeEnv(example);
     const result = console_('mautic:whitelabel');
     expect(result.output).toContain('The branding was published');
     expect(result.code).toBe(0);
@@ -31,8 +31,8 @@ test.describe('with branding', () => {
   test('login page', async ({ page }, testInfo) => {
     await page.goto('/s/login');
 
-    await expect(page).toHaveTitle('Acme');
-    await expect(page.locator('body')).toContainText(`© ${new Date().getFullYear()} Acme Ltd`);
+    await expect(page).toHaveTitle('Example');
+    await expect(page.locator('body')).toContainText(`© ${new Date().getFullYear()} Example Ltd`);
     await expect(page.locator('body')).not.toContainText('Mautic', { useInnerText: true });
     await expectImage(page, '[name="form-login"]', /\/media\/whitelabel\/logo-\w+\.svg/);
     expect(await style(page, 'form[name="login"] button[type="submit"]', 'background-color')).toBe(teal);
@@ -50,21 +50,22 @@ test.describe('with branding', () => {
     page.on('pageerror', (error) => errors.push(error.message));
 
     await logIn(page);
-    await expect(page).toHaveTitle(/\| Acme$/);
-    await expect(page.locator('#app-footer')).toContainText('Acme Ltd');
+    await expect(page).toHaveTitle(/\| Example$/);
+    await expect(page.locator('#app-footer')).toContainText('Example Ltd');
     await expect(page.locator('#app-footer')).toHaveCSS('letter-spacing', '1px');
     await expect(page.locator('#app-header svg.mautic-logo-text')).toBeHidden();
     await expectImage(page, '#app-header .brand-logo--desktop', /\/logo-\w+\.svg/);
     expect(await style(page, '.app-sidebar', 'background-color')).toBe(darkTeal);
-    await expect(page.locator('body')).not.toContainText('Mautic', { useInnerText: true });
-    await expect(page.locator('.nav-sidebar')).not.toContainText('Support Acme', { useInnerText: true });
+    // Recent activity may list the landing page that another test made in an earlier run.
+    await expect(page.locator('body')).not.toContainText(/Mautic(?! meetup)/, { useInnerText: true });
+    await expect(page.locator('.nav-sidebar')).not.toContainText('Support Example', { useInnerText: true });
     // Opaque, or the dark sidebar shines through behind the logo.
     expect(await style(page, '#app-header', 'background-color')).toBe('rgb(255, 255, 255)');
     await page.screenshot({ path: testInfo.outputPath('dashboard.png') });
 
     await page.locator('.nav-sidebar a[href$="/s/contacts"]').first().click();
     await page.waitForURL(/\/s\/contacts/);
-    await expect(page).toHaveTitle('Contacts | Acme');
+    await expect(page).toHaveTitle('Contacts | Example');
     expect(await style(page, '#app-content .btn-primary', 'background-color')).toBe(teal);
     await page.screenshot({ path: testInfo.outputPath('contacts.png') });
 
@@ -84,7 +85,7 @@ test.describe('with branding', () => {
   });
 
   test('header color', async ({ page }, testInfo) => {
-    writeEnv({ ...acme, WHITELABEL_HEADER_BACKGROUND: '#7c2d12', WHITELABEL_LOGO: 'branding/logo-dark.svg' });
+    writeEnv({ ...example, WHITELABEL_HEADER_BACKGROUND: '#7c2d12', WHITELABEL_LOGO: 'branding/logo-dark.svg' });
     expect(console_('mautic:whitelabel').code).toBe(0);
     try {
       await logIn(page);
@@ -97,7 +98,7 @@ test.describe('with branding', () => {
       expect(await style(page, '#app-header .dropdown-menu:visible a', 'color')).not.toBe('rgb(255, 255, 255)');
       await page.screenshot({ path: testInfo.outputPath('header.png') });
     } finally {
-      writeEnv(acme);
+      writeEnv(example);
       console_('mautic:whitelabel');
     }
   });
@@ -131,24 +132,24 @@ test.describe('with branding', () => {
     expect(response!.status()).toBe(200);
     await expect(page).toHaveTitle('Mautic meetup');
     await expect(page.locator('body')).toContainText('Meet Mautic');
-    expect(await response!.text()).not.toMatch(/media\/whitelabel|data-source="whitelabel"|Acme/);
+    expect(await response!.text()).not.toMatch(/media\/whitelabel|data-source="whitelabel"|Example/);
 
     // In the application the page keeps its name, next to the brand.
     await logIn(page);
     await page.goto(`/s/pages/view/${id}`);
-    await expect(page).toHaveTitle(/Mautic meetup.*\| Acme$/s);
+    await expect(page).toHaveTitle(/Mautic meetup.*\| Example$/s);
     await expect(page.locator('.page-header h1')).toContainText('Mautic meetup');
   });
 
   test('invalid settings are refused and leave the branding as it was', async ({ page }) => {
-    writeEnv({ ...acme, WHITELABEL_BRAND: 'Other', WHITELABEL_PRIMARY_COLOR: 'teal' });
+    writeEnv({ ...example, WHITELABEL_BRAND: 'Other', WHITELABEL_PRIMARY_COLOR: 'teal' });
 
     const result = console_('mautic:whitelabel');
     expect(result.code).toBe(1);
     expect(result.output).toContain('WHITELABEL_PRIMARY_COLOR');
 
     await page.goto('/s/login');
-    await expect(page).toHaveTitle('Acme');
+    await expect(page).toHaveTitle('Example');
   });
 
   test('--dry-run changes nothing, running again updates', async ({ page }) => {
@@ -156,7 +157,7 @@ test.describe('with branding', () => {
 
     expect(console_('mautic:whitelabel --dry-run').code).toBe(0);
     await page.goto('/s/login');
-    await expect(page).toHaveTitle('Acme');
+    await expect(page).toHaveTitle('Example');
 
     expect(console_('mautic:whitelabel').code).toBe(0);
     await page.reload();

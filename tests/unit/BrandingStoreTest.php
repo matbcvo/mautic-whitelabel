@@ -19,14 +19,14 @@ final class BrandingStoreTest extends TestCase
         $this->file('extra.css', '.extra { color: red; }');
 
         $branding = $this->publish([
-            'WHITELABEL_BRAND'      => 'Acme',
+            'WHITELABEL_BRAND'      => 'Example',
             'WHITELABEL_LOGO'       => 'logo.svg',
             'WHITELABEL_FAVICON'    => 'favicon.svg',
             'WHITELABEL_CUSTOM_CSS' => 'extra.css',
         ])->current();
 
         self::assertNotNull($branding);
-        self::assertSame('Acme', $branding->brand);
+        self::assertSame('Example', $branding->brand);
         self::assertNull($branding->footer);
         self::assertSame('image/svg+xml', $branding->icons[0]['type']);
 
@@ -43,7 +43,7 @@ final class BrandingStoreTest extends TestCase
     public function testPublishingAgainLeavesNoOldFilesBehind(): void
     {
         $this->svg('logo.svg');
-        $first = $this->publish(['WHITELABEL_LOGO' => 'logo.svg', 'WHITELABEL_BRAND' => 'Acme'])->current();
+        $first = $this->publish(['WHITELABEL_LOGO' => 'logo.svg', 'WHITELABEL_BRAND' => 'Example'])->current();
 
         $second = $this->publish(['WHITELABEL_PRIMARY_COLOR' => '#123456'])->current();
 
@@ -59,7 +59,7 @@ final class BrandingStoreTest extends TestCase
 
     public function testResetRemovesEverything(): void
     {
-        $store = $this->publish(['WHITELABEL_BRAND' => 'Acme']);
+        $store = $this->publish(['WHITELABEL_BRAND' => 'Example']);
         $store->reset();
 
         self::assertNull($store->current());
@@ -69,7 +69,7 @@ final class BrandingStoreTest extends TestCase
 
     public function testIgnoresADamagedManifest(): void
     {
-        $this->publish(['WHITELABEL_BRAND' => 'Acme']);
+        $this->publish(['WHITELABEL_BRAND' => 'Example']);
         $this->file('media/whitelabel/manifest.json', '{"brand": ');
 
         self::assertNull($this->store()->current());

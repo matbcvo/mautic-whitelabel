@@ -10,3 +10,5 @@
 /phpunit.xml     export-ignore
 /playwright.config.ts export-ignore
 /tests           export-ignore
+/playwright.site.config.ts export-ignore
+/site            export-ignore

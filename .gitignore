@@ -12,3 +12,6 @@
 
 /.ddev/*
 !/.ddev/config.yaml
+
+# Made by tests/site/capture.mjs
+/site/preview

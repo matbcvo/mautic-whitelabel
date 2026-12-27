@@ -30,15 +30,15 @@ final class BrandedTranslatorTest extends TestCase
 
     public function testUsesTheFooterText(): void
     {
-        $translator = $this->translator(['WHITELABEL_FOOTER' => '© {year} Acme']);
+        $translator = $this->translator(['WHITELABEL_FOOTER' => '© {year} Example']);
 
-        self::assertSame('© '.date('Y').' Acme', $translator->trans('mautic.core.copyright', ['%date%' => '2020']));
+        self::assertSame('© '.date('Y').' Example', $translator->trans('mautic.core.copyright', ['%date%' => '2020']));
         self::assertSame("About Mautic's API", $translator->trans('about'));
     }
 
     public function testBrandsTheTextsUsedByJavaScript(): void
     {
-        self::assertSame(['about' => "About Acme's API"], json_decode($this->translator(['WHITELABEL_BRAND' => 'Acme'])->getJsLang(), true));
+        self::assertSame(['about' => "About Example's API"], json_decode($this->translator(['WHITELABEL_BRAND' => 'Example'])->getJsLang(), true));
     }
 
     public function testChangesNothingWithoutBranding(): void

@@ -11,6 +11,8 @@ Give Mautic your own name, logo, colors and texts. Install it with Composer, put
 | 7.x | 8.2 or newer | Supported |
 | 8.x (in development) | 8.4 or newer | Tested against the development branch |
 
+**[Try it in your browser](https://matbcvo.github.io/mautic-whitelabel/)**: pick your name, colors and logos, see them on real Mautic pages and copy the settings for `.env`.
+
 ## Installation
 
 In the root directory of your Composer-based Mautic project:
@@ -27,8 +29,8 @@ php bin/console cache:clear
 2. Add your settings to `.env` (or `.env.local`). All of them are optional.
 
    ```dotenv
-   WHITELABEL_BRAND="Acme"
-   WHITELABEL_FOOTER="© {year} Acme Ltd"
+   WHITELABEL_BRAND="Example"
+   WHITELABEL_FOOTER="© {year} Example Ltd"
    WHITELABEL_PRIMARY_COLOR="#0f766e"
    WHITELABEL_LOGO="branding/logo.svg"
    WHITELABEL_FAVICON="branding/favicon.svg"
@@ -153,6 +155,17 @@ npm run e2e
 ```
 
 Add `BROWSER_CHANNEL=chrome` to use the Chrome you already have. After changing the plugin, install it again with `ddev exec tests/e2e/install-plugin.sh .mautic`.
+
+The [settings composer](https://matbcvo.github.io/mautic-whitelabel/) is in `site`. It previews pages saved from a real Mautic, which are not kept in this repository. With DDEV running:
+
+```sh
+ddev exec -d /var/www/html/.mautic php bin/console mautic:whitelabel --reset
+MAUTIC_URL=https://mautic-whitelabel-dev.ddev.site npm run site:capture
+npm run site        # http://127.0.0.1:8090
+npm run site:test
+```
+
+`site/branding.js` repeats the rules of the PHP classes in `Branding`. When you change one, change the other: a test compares the two.
 
 GitHub Actions runs all of this for the oldest supported Mautic, the newest release and the Mautic 8 development branch, and repeats it every week to catch changes in new Mautic releases.
 
