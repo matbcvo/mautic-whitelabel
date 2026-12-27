@@ -1,0 +1,12 @@
+# Left out of the package that Composer installs.
+/.ddev           export-ignore
+/.gitattributes  export-ignore
+/.github         export-ignore
+/.gitignore      export-ignore
+/.php-cs-fixer.dist.php export-ignore
+/package.json    export-ignore
+/package-lock.json export-ignore
+/phpstan.neon    export-ignore
+/phpunit.xml     export-ignore
+/playwright.config.ts export-ignore
+/tests           export-ignore

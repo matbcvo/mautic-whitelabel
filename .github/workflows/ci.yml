@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Finds out early when a new Mautic release changes something the plugin relies on.
+    - cron: '0 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    name: Code style and static analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          coverage: none
+      - run: composer validate --strict
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: composer cs
+      - run: composer phpstan
+
+  unit:
+    name: Unit tests (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3', '8.4', '8.5']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: composer test
+
+  e2e:
+    name: Browser tests (Mautic ${{ matrix.mautic }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Mautic 8 is in development: show when it breaks, without blocking a merge.
+    continue-on-error: ${{ matrix.mautic == '8.x' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mautic: '7.0.2', php: '8.2' } # oldest supported
+          - { mautic: '7.*', php: '8.3' } # newest release
+          - { mautic: '8.x', php: '8.4' } # development branch
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: mautic
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      MAUTIC_DIR: ${{ github.workspace }}/.mautic
+      MAUTIC_URL: http://127.0.0.1:8000
+      SITE_URL: http://127.0.0.1:8000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: bcmath, curl, gd, imap, intl, mbstring, mysqli, pdo_mysql, sodium, xml, zip
+          ini-values: memory_limit=1G
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install Mautic
+        run: tests/e2e/install-mautic.sh .mautic '${{ matrix.mautic }}'
+        env:
+          COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ github.token }}"}}'
+      - name: Install the plugin
+        run: tests/e2e/install-plugin.sh .mautic
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Start Mautic
+        run: tests/e2e/serve.sh .mautic > server.log 2>&1 &
+      - run: curl --retry 30 --retry-connrefused --retry-delay 1 -sSf -o /dev/null "$MAUTIC_URL/s/login"
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-tests-${{ strategy.job-index }}
+          path: |
+            test-results
+            server.log
+            .mautic/var/logs
