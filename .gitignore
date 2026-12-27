@@ -1,11 +1,14 @@
 /vendor
+/node_modules
+/composer.lock
 /.php-cs-fixer.cache
+/.phpunit.cache
+/playwright-report
+/test-results
+
+# Mautic installations used for testing
+/.mautic
+/mautic
 
 /.ddev/*
-!/.ddev/setup.sh
-!/.ddev/local.config.php.dist
 !/.ddev/config.yaml
-!/.ddev/web-build/
-!/.ddev/web-build/Dockerfile
-
-/mautic

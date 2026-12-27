@@ -1,0 +1,11 @@
+parameters:
+    level: 8
+    paths:
+        - Branding
+        - Command
+        - Config
+        - DependencyInjection
+        - EventListener
+        - Translation
+        - MauticWhitelabelBundle.php
+        - tests/unit

@@ -1,19 +1,21 @@
 name: mautic-whitelabel-dev
 type: php
-docroot: "mautic/docroot"
+docroot: .mautic/docroot
 php_version: "8.3"
 webserver_type: nginx-fpm
-xdebug_enabled: false
-additional_hostnames: []
-additional_fqdns: []
 database:
     type: mariadb
     version: "10.11"
-use_dns_when_possible: true
 composer_version: "2"
-web_environment: []
-corepack_enable: false
+webimage_extra_packages: ["php${DDEV_PHP_VERSION}-imap"]
+web_environment:
+    - DB_HOST=db
+    - DB_NAME=db
+    - DB_USER=db
+    - DB_PASSWORD=db
+    - SITE_URL=https://mautic-whitelabel-dev.ddev.site
 hooks:
-  post-start:
-    - exec: chmod +x .ddev/setup.sh
-    - exec: bash .ddev/setup.sh
+    post-start:
+        # Both take a while the first time and are quick after that.
+        - exec: tests/e2e/install-mautic.sh .mautic "7.*"
+        - exec: tests/e2e/install-plugin.sh .mautic

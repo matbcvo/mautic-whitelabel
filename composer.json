@@ -1,6 +1,16 @@
 {
     "name": "matbcvo/mautic-whitelabel",
-    "type": "composer-plugin",
+    "description": "Whitelabel Mautic with your own name, logo, colors and texts, without touching core files",
+    "type": "mautic-plugin",
+    "license": "MIT",
+    "keywords": [
+        "mautic",
+        "plugin",
+        "whitelabel",
+        "branding",
+        "theme"
+    ],
+    "homepage": "https://github.com/matbcvo/mautic-whitelabel",
     "authors": [
         {
             "name": "Martin Vooremäe",
@@ -9,19 +19,45 @@
         }
     ],
     "require": {
-        "composer-plugin-api": "^2.6",
-        "symfony/dotenv": "^5.4"
+        "php": ">=8.2"
     },
     "require-dev": {
-        "composer/composer": "*",
-        "friendsofphp/php-cs-fixer": "^3.68"
+        "friendsofphp/php-cs-fixer": "^3.68",
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^11.5",
+        "symfony/config": "^7.4",
+        "symfony/console": "^7.4",
+        "symfony/dependency-injection": "^7.4",
+        "symfony/filesystem": "^7.4",
+        "symfony/http-kernel": "^7.4",
+        "symfony/translation-contracts": "^3.5"
     },
-    "autoload": {
-      "psr-4": {
-        "Matbcvo\\MauticWhitelabel\\": "src/"
-      }
+    "conflict": {
+        "mautic/core-lib": "<7.0 || >=9.0"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "MauticPlugin\\MauticWhitelabelBundle\\Branding\\": "Branding/",
+            "MauticPlugin\\MauticWhitelabelBundle\\Command\\": "Command/",
+            "MauticPlugin\\MauticWhitelabelBundle\\DependencyInjection\\": "DependencyInjection/",
+            "MauticPlugin\\MauticWhitelabelBundle\\EventListener\\": "EventListener/",
+            "MauticPlugin\\MauticWhitelabelBundle\\Tests\\": "tests/unit/",
+            "MauticPlugin\\MauticWhitelabelBundle\\Translation\\": "Translation/"
+        },
+        "files": [
+            "tests/stubs.php"
+        ]
     },
     "extra": {
-      "class": "Matbcvo\\MauticWhitelabel\\Plugin"
+        "install-directory-name": "MauticWhitelabelBundle"
+    },
+    "scripts": {
+        "cs": "php-cs-fixer fix --dry-run --diff",
+        "cs-fix": "php-cs-fixer fix",
+        "phpstan": "phpstan analyse --memory-limit=1G",
+        "test": "phpunit"
+    },
+    "config": {
+        "sort-packages": true
     }
 }
