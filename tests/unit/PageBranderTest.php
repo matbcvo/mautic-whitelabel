@@ -20,15 +20,15 @@ final class PageBranderTest extends TestCase
             .self::APP_CSS.'</head><body>Mautic</body>'
         );
 
-        self::assertStringContainsString('<title>Contacts | Acme &amp; Sons</title>', $html);
+        self::assertStringContainsString('<title>Contacts | Example &amp; Sons</title>', $html);
         self::assertStringContainsString('<link rel="icon" type="image/png" href="/w/favicon.png">', $html);
         self::assertStringNotContainsString('old.ico', $html);
         self::assertGreaterThan(strpos($html, 'app.css'), strpos($html, '/w/whitelabel.css'), 'The branding has to come last to win.');
         self::assertStringEndsWith('</head><body>Mautic</body>', $html);
     }
 
-    #[TestWith(['Mautic fans | Mautic', 'Mautic fans | Acme &amp; Sons'])]
-    #[TestWith(["\n  Mautic\n ", "\n  Acme &amp; Sons\n "])]
+    #[TestWith(['Mautic fans | Mautic', 'Mautic fans | Example &amp; Sons'])]
+    #[TestWith(["\n  Mautic\n ", "\n  Example &amp; Sons\n "])]
     #[TestWith(['Something else', 'Something else'])]
     public function testReplacesOnlyTheEndOfTheTitle(string $title, string $expected): void
     {
@@ -48,7 +48,7 @@ final class PageBranderTest extends TestCase
 
     private function apply(string $html): string
     {
-        $branding = new Branding('Acme & Sons', null, 'whitelabel.css', [['rel' => 'icon', 'file' => 'favicon.png', 'type' => 'image/png']]);
+        $branding = new Branding('Example & Sons', null, 'whitelabel.css', [['rel' => 'icon', 'file' => 'favicon.png', 'type' => 'image/png']]);
 
         return (new PageBrander())->apply($html, $branding, static fn (string $file): string => '/w/'.$file);
     }

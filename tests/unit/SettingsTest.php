@@ -20,7 +20,7 @@ final class SettingsTest extends TestCase
         $settings = Settings::fromEnvironment([
             'APP_ENV'                  => 'prod',
             'argc'                     => 2,
-            'WHITELABEL_BRAND'         => ' Acme ',
+            'WHITELABEL_BRAND'         => ' Example ',
             'WHITELABEL_PRIMARY_COLOR' => '#FA0',
             'WHITELABEL_LOGO'          => 'logo.svg',
             'WHITELABEL_LOGO_WIDTH'    => '150px',
@@ -28,7 +28,7 @@ final class SettingsTest extends TestCase
         ], $this->dir);
 
         self::assertSame([
-            'WHITELABEL_BRAND'         => 'Acme',
+            'WHITELABEL_BRAND'         => 'Example',
             'WHITELABEL_PRIMARY_COLOR' => '#ffaa00',
             'WHITELABEL_LOGO'          => $this->dir.'/logo.svg',
             'WHITELABEL_LOGO_WIDTH'    => '150',
@@ -55,9 +55,9 @@ final class SettingsTest extends TestCase
         }
     }
 
-    #[TestWith(['<b>Acme</b>'])]
-    #[TestWith(['Acme "Inc"'])]
-    #[TestWith(["Acme\nInc"])]
+    #[TestWith(['<b>Example</b>'])]
+    #[TestWith(['Example "Inc"'])]
+    #[TestWith(["Example\nInc"])]
     public function testRefusesMarkupInTexts(string $brand): void
     {
         $this->expectException(InvalidSettingsException::class);

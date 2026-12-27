@@ -1,7 +1,10 @@
 {
   "private": true,
   "scripts": {
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "site:capture": "node tests/site/capture.mjs",
+    "site:test": "node --test tests/site/branding.test.mjs && playwright test --config playwright.site.config.ts",
+    "site": "php -S 127.0.0.1:8090 -t site"
   },
   "devDependencies": {
     "@playwright/test": "^1.50.0",

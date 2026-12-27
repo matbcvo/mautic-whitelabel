@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mautic Whitelabel settings composer</title>
+  <meta name="description" content="Pick your name, colors and logos, see them on real Mautic pages, and copy the settings for .env.">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Mautic Whitelabel</h1>
+    <p>Set your branding, see it on real Mautic pages, copy the result to <code>.env</code>.</p>
+    <a href="https://github.com/matbcvo/mautic-whitelabel">Plugin on GitHub</a>
+  </header>
+
+  <main>
+    <form class="settings" autocomplete="off" aria-label="Settings">
+      <div class="actions">
+        <button type="button" id="example">Fill in an example</button>
+        <button type="button" id="clear">Clear all</button>
+      </div>
+
+      <fieldset>
+        <legend>Texts</legend>
+        <div class="field" data-name="BRAND" data-label="Name" data-help="Replaces “Mautic” in titles and texts" data-placeholder="Mautic"></div>
+        <div class="field" data-name="FOOTER" data-label="Footer" data-help="{year} becomes the current year" data-placeholder="© {year} Your company"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Colors</legend>
+        <div class="field" data-name="PRIMARY_COLOR" data-label="Primary" data-help="Buttons, links and other accents"></div>
+        <div class="field" data-name="HEADER_BACKGROUND" data-label="Header"></div>
+        <div class="field" data-name="SIDEBAR_BACKGROUND" data-label="Menu"></div>
+        <div class="field" data-name="SIDEBAR_TEXT" data-label="Menu text" data-help="Black or white if you leave it empty, whichever is readable"></div>
+        <div class="field" data-name="LOGIN_BACKGROUND" data-label="Login page" data-show="login"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Logos and icons</legend>
+        <p class="note">Files stay in your browser. Nothing is uploaded.</p>
+        <div class="field" data-name="LOGO" data-label="Logo" data-help="Header and login page"></div>
+        <div class="field" data-name="LOGO_WIDTH" data-label="Logo width" data-placeholder="130"></div>
+        <div class="field" data-name="LOGO_DARK" data-label="Logo for the dark theme" data-theme="dark"></div>
+        <div class="field" data-name="LOGO_SMALL" data-label="Logo for phones" data-help="Square" data-size="phone"></div>
+        <div class="field" data-name="LOGIN_LOGO" data-label="Logo for the login page" data-help="If it should differ from the main logo" data-show="login"></div>
+        <div class="field" data-name="LOGIN_LOGO_WIDTH" data-label="Login logo width" data-placeholder="200" data-show="login"></div>
+        <div class="field" data-name="FAVICON" data-label="Browser tab icon"></div>
+        <div class="field" data-name="TOUCH_ICON" data-label="Phone home screen icon" data-help="PNG, 180 × 180. Not visible in the preview"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Your own CSS</legend>
+        <div class="field" data-name="CUSTOM_CSS" data-label="Added after everything else"></div>
+      </fieldset>
+    </form>
+
+    <div class="result">
+      <section aria-label="Preview">
+        <div class="views">
+          <div class="choice" role="group" aria-label="Page" data-choice="show">
+            <button type="button" value="login">Login</button>
+            <button type="button" value="dashboard">Dashboard</button>
+            <button type="button" value="contacts">Contacts</button>
+          </div>
+          <div class="choice" role="group" aria-label="Theme" data-choice="theme">
+            <button type="button" value="light">Light</button>
+            <button type="button" value="dark">Dark</button>
+          </div>
+          <div class="choice" role="group" aria-label="Screen" data-choice="size">
+            <button type="button" value="desktop">Desktop</button>
+            <button type="button" value="phone">Phone</button>
+          </div>
+          <button type="button" class="main" data-copy="env">Copy settings</button>
+        </div>
+        <div class="stage">
+          <div class="window">
+            <div class="tab"><img id="tab-icon" alt="" width="16" height="16"><span id="tab-title"></span></div>
+            <div class="screen"><iframe id="preview" title="Preview of Mautic with your branding"></iframe></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="output" aria-label="Your settings">
+        <h2>Use these settings</h2>
+        <ol>
+          <li id="step-files" hidden>
+            <p>Put these files in a <code>branding</code> directory next to <code>composer.json</code>:</p>
+            <ul id="files"></ul>
+          </li>
+          <li>
+            <div class="step-head"><p>Add these lines to <code>.env</code> or <code>.env.local</code>:</p><button type="button" data-copy="env">Copy</button></div>
+            <pre id="env" tabindex="0"></pre>
+            <p class="error" id="problems" role="status"></p>
+          </li>
+          <li>
+            <div class="step-head"><p>Apply them:</p><button type="button" data-copy="command">Copy</button></div>
+            <pre id="command" tabindex="0">php bin/console mautic:whitelabel</pre>
+          </li>
+        </ol>
+        <p>The plugin is not installed yet? See the <a href="https://github.com/matbcvo/mautic-whitelabel#installation">installation guide</a>. To save this setup or share it, copy the address of this page: it holds the texts and colors, but not the files.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="legal">
+    <p>Independent project, not affiliated with or endorsed by Mautic. The preview shows pages of <a href="https://github.com/mautic/mautic">Mautic</a>, which is developed by the Mautic community and licensed under the <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPL-3.0</a>, saved without their scripts.</p>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

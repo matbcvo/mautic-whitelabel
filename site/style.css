@@ -1,0 +1,156 @@
+/* A neutral workbench: the only strong colors on the page should be the ones being picked. */
+:root {
+  --ink: #1d2433;
+  --soft: #596377;
+  --line: #c9cfda;
+  --paper: #ffffff;
+  --desk: #dfe3ea;
+  --error: #b3261e;
+  color-scheme: light;
+  font: 15px/1.45 "Avenir Next", "Segoe UI Variable Text", "Segoe UI", Seravek, Ubuntu, "Noto Sans", sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1, h2, p, ol, ul, pre { margin: 0; }
+[hidden] { display: none !important; }
+a { color: inherit; text-underline-offset: 3px; }
+code, pre, textarea { font-family: ui-monospace, "Cascadia Code", Menlo, "DejaVu Sans Mono", monospace; font-size: 13px; }
+:focus-visible { outline: 3px solid #2f6fde; outline-offset: 2px; }
+
+button {
+  font: inherit;
+  color: inherit;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  cursor: pointer;
+}
+button:hover { border-color: var(--ink); }
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 20px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--line);
+}
+.top h1 { font-size: 20px; font-weight: 650; letter-spacing: -0.01em; }
+.top p { flex: 1 1 300px; color: var(--soft); }
+
+main { display: grid; grid-template-columns: 360px minmax(0, 1fr); }
+
+/* Settings */
+.settings { padding: 20px 24px 40px; }
+.actions { display: flex; gap: 8px; margin-bottom: 24px; }
+fieldset { margin: 0 0 28px; padding: 0; border: 0; }
+legend { padding: 0; margin-bottom: 10px; font-size: 17px; font-weight: 650; }
+.note { color: var(--soft); font-size: 13px; margin: -6px 0 12px; }
+.field { margin-bottom: 14px; }
+.field label { display: block; font-weight: 550; }
+.field small { display: block; color: var(--soft); font-size: 13px; }
+.field .control { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.field input[type="text"], .field textarea {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  font-size: 15px;
+  padding: 7px 10px;
+  color: inherit;
+  background: var(--paper);
+  border: 1px solid #8b94a7;
+  border-radius: 6px;
+}
+.field input[type="text"] { font-family: inherit; }
+.field input[type="text"]::placeholder, .field textarea::placeholder { color: #6c768a; }
+.field textarea { font-size: 13px; min-height: 90px; resize: vertical; }
+.field [aria-invalid="true"] { border-color: var(--error); box-shadow: 0 0 0 1px var(--error); }
+.error { color: var(--error); font-size: 13px; }
+.error:empty { display: none; }
+
+.swatch { width: 38px; height: 37px; padding: 0; border: 1px solid #8b94a7; border-radius: 6px; background: none; cursor: pointer; overflow: hidden; }
+.swatch::-webkit-color-swatch-wrapper { padding: 0; }
+.swatch::-webkit-color-swatch { border: 0; }
+.swatch::-moz-color-swatch { border: 0; }
+/* Not set: Mautic's own color applies. */
+.swatch.unset { background: linear-gradient(to top right, var(--paper) 47%, var(--soft) 47% 53%, var(--paper) 53%); }
+.swatch.unset::-webkit-color-swatch { opacity: 0; }
+.swatch.unset::-moz-color-swatch { opacity: 0; }
+
+.file { position: relative; flex: 1; min-width: 0; }
+.file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.file span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px dashed #8b94a7;
+  border-radius: 6px;
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+.file input:hover + span { border-color: var(--ink); }
+.file input:focus-visible + span { outline: 3px solid #2f6fde; outline-offset: 2px; }
+/* Grey, so that both white and dark logos can be seen. */
+.file img { max-width: 90px; height: 30px; object-fit: contain; padding: 3px; background: #99a1b1; border-radius: 3px; }
+
+/* Preview */
+.result { min-width: 0; background: var(--desk); border-left: 1px solid var(--line); padding: 20px 24px 40px; }
+.views { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 14px; }
+.choice { display: flex; }
+.choice button { border-radius: 0; margin-left: -1px; border-color: #8b94a7; }
+.choice button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+.choice button:last-child { border-radius: 0 6px 6px 0; }
+.choice [aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+.main { margin-left: auto; background: var(--ink); border-color: var(--ink); color: #fff; }
+button:disabled { opacity: 0.45; cursor: default; }
+
+.window { margin: 0 auto; border-radius: 8px 8px 0 0; overflow: hidden; background: #b9c0cd; box-shadow: 0 8px 28px rgb(29 36 51 / 22%); }
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 230px;
+  max-width: calc(100% - 16px);
+  margin: 7px 0 0 8px;
+  padding: 7px 12px;
+  background: var(--paper);
+  border-radius: 7px 7px 0 0;
+  font-size: 13px;
+}
+.tab span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.screen { position: relative; overflow: hidden; background: var(--paper); }
+.screen iframe { display: block; border: 0; transform-origin: 0 0; }
+
+/* Result */
+.output { max-width: 820px; margin: 32px auto 0; }
+.output h2 { font-size: 20px; font-weight: 650; letter-spacing: -0.01em; margin-bottom: 12px; }
+.output ol { padding-left: 22px; }
+.output li { margin-bottom: 18px; }
+.output ul { padding-left: 18px; }
+.output ul li { margin: 4px 0 0; }
+.output ul button { padding: 1px 8px; margin-left: 6px; }
+.step-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.output pre { margin-top: 6px; padding: 14px 16px; background: var(--ink); color: #f2f4f8; border-radius: 6px; overflow-x: auto; line-height: 1.6; }
+
+.legal { padding: 16px 24px; border-top: 1px solid var(--line); color: var(--soft); font-size: 13px; }
+.legal p { max-width: 85ch; }
+
+/* The preview stays in view while the settings scroll beside it. */
+@media (min-width: 961px) {
+  main { height: calc(100vh - 62px); }
+  .settings, .result { overflow-y: auto; height: 100%; }
+}
+@media (max-width: 960px) {
+  main { grid-template-columns: minmax(0, 1fr); }
+  .result { grid-row: 1; border-left: 0; border-bottom: 1px solid var(--line); display: contents; }
+  .result section { background: var(--desk); padding: 16px; margin: 0; max-width: none; }
+  .result section:first-child { grid-row: 1; }
+  .settings, .legal, .top { padding-left: 16px; padding-right: 16px; }
+}

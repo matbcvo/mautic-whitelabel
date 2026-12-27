@@ -1,0 +1,87 @@
+name: Settings composer
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Refreshes the preview with the newest Mautic.
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: mautic
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      MAUTIC_URL: http://127.0.0.1:8000
+      SITE_URL: http://127.0.0.1:8000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: bcmath, curl, gd, imap, intl, mbstring, mysqli, pdo_mysql, sodium, xml, zip
+          ini-values: memory_limit=1G
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Install Mautic
+        run: tests/e2e/install-mautic.sh .mautic '7.*'
+        env:
+          COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ github.token }}"}}'
+      - name: Start Mautic
+        run: tests/e2e/serve.sh .mautic > server.log 2>&1 &
+      - run: curl --retry 30 --retry-connrefused --retry-delay 1 -sSf -o /dev/null "$MAUTIC_URL/s/login"
+      - name: Save the pages for the preview
+        run: npm run site:capture
+      - run: npm run site:test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: settings-composer-tests
+          path: |
+            test-results
+            server.log
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: site
+
+  deploy:
+    name: Publish to GitHub Pages
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
