@@ -50,7 +50,8 @@ jobs:
       - name: Install Mautic 7.2 and the newest release
         run: |
           mysql -h 127.0.0.1 -uroot -proot -e 'CREATE DATABASE mautic_old'
-          DB_NAME=mautic_old SITE_URL=http://127.0.0.1:8072 tests/e2e/install-mautic.sh .mautic-old '7.2.*' > install-old.log 2>&1 & old=$!
+          # Two Composers that fill the same cache at the same time get in each other's way.
+          COMPOSER_CACHE_DIR="$RUNNER_TEMP/composer-old" DB_NAME=mautic_old SITE_URL=http://127.0.0.1:8072 tests/e2e/install-mautic.sh .mautic-old '7.2.*' > install-old.log 2>&1 & old=$!
           SITE_URL=http://127.0.0.1:8000 tests/e2e/install-mautic.sh .mautic '7.*'
           wait $old || { cat install-old.log; exit 1; }
         env:
