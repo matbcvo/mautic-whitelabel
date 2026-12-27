@@ -139,18 +139,19 @@ button:disabled { opacity: 0.45; cursor: default; }
 .step-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .output pre { margin-top: 6px; padding: 14px 16px; background: var(--ink); color: #f2f4f8; border-radius: 6px; overflow-x: auto; line-height: 1.6; }
 
-.legal { padding: 16px 24px; border-top: 1px solid var(--line); color: var(--soft); font-size: 13px; }
-.legal p { max-width: 85ch; }
+.legal { max-width: 820px; margin: 32px auto 0; padding-top: 16px; border-top: 1px solid #b9c0cd; color: #4d566a; font-size: 13px; }
 
 /* The preview stays in view while the settings scroll beside it. */
 @media (min-width: 961px) {
-  main { height: calc(100vh - 62px); }
-  .settings, .result { overflow-y: auto; height: 100%; }
+  body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+  main { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .settings, .result { overflow-y: auto; }
 }
 @media (max-width: 960px) {
   main { grid-template-columns: minmax(0, 1fr); }
   .result { grid-row: 1; border-left: 0; border-bottom: 1px solid var(--line); display: contents; }
   .result section { background: var(--desk); padding: 16px; margin: 0; max-width: none; }
   .result section:first-child { grid-row: 1; }
-  .settings, .legal, .top { padding-left: 16px; padding-right: 16px; }
+  .settings, .top { padding-left: 16px; padding-right: 16px; }
+  .legal { margin: 0; padding: 16px; max-width: none; }
 }
