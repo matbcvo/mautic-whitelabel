@@ -8,6 +8,7 @@
 
 # Mautic installations used for testing
 /.mautic
+/.mautic-*
 /mautic
 
 /.ddev/*

@@ -1,16 +1,19 @@
 /*
- * Saves pages of a running Mautic as plain HTML in site/preview, for the preview of the settings composer.
+ * Saves pages of a running Mautic as plain HTML in site/preview/<version>, for the preview of the settings composer.
  *
- *   MAUTIC_URL=http://127.0.0.1:8000 node tests/site/capture.mjs
+ *   MAUTIC_URL=http://127.0.0.1:8000 node tests/site/capture.mjs <version, such as 7.3>
  *
  * The Mautic must be one made by tests/e2e/install-mautic.sh, without branding. A few contacts are added to it.
  */
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { chromium } from '@playwright/test';
 
 const base = new URL(process.env.MAUTIC_URL ?? 'http://127.0.0.1:8000');
-const target = new URL('../../site/preview/', import.meta.url).pathname;
+const version = process.argv[2];
+if (!/^\d+\.\d+$/.test(version ?? '')) throw new Error('Give the version of this Mautic, such as 7.3');
+const previews = new URL('../../site/preview/', import.meta.url).pathname;
+const target = join(previews, version);
 const admin = { username: 'admin', password: 'Maut1cR0cks!' };
 const people = ['Mari Tamm', 'Jonas Weber', 'Aiko Mori', 'Lucía Romero', 'Sam Carter', 'Nadia Haddad', 'Erik Lund', 'Priya Nair'];
 
@@ -30,7 +33,7 @@ for (const [i, person] of people.entries()) {
 await context.clearCookies();
 const page = await context.newPage();
 
-// The content of site/preview, and the URLs of everything the pages load.
+// The files to save, and the URLs of everything the pages load.
 const files = new Map();
 const urls = new Set();
 page.on('response', (response) => {
@@ -126,4 +129,10 @@ for (const [name, content] of files) {
   mkdirSync(dirname(join(target, name)), { recursive: true });
   writeFileSync(join(target, name), content);
 }
+
+// The versions the composer can show, newest first.
+const versions = readdirSync(previews)
+  .filter((name) => /^\d+\.\d+$/.test(name))
+  .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }));
+writeFileSync(join(previews, 'versions.json'), JSON.stringify(versions));
 console.log(`Saved ${files.size} files:\n${[...files].map(([name, content]) => `${name} ${content.length}`).join('\n')}`);

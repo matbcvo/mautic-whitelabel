@@ -70,6 +70,24 @@ test('the preview turns to where a setting can be seen', async ({ page }, testIn
   await page.screenshot({ path: testInfo.outputPath('phone.png') });
 });
 
+test('every version of Mautic can be shown', async ({ page, request }, testInfo) => {
+  const versions: string[] = await (await request.get('/preview/versions.json')).json();
+  await page.getByRole('button', { name: 'Fill in an example' }).click();
+  await page.getByRole('button', { name: 'Login', exact: true }).click();
+
+  for (const version of [...versions].reverse()) {
+    await page.getByRole('button', { name: `Mautic ${version}` }).click();
+    await expect(page.locator('#preview')).toHaveAttribute('src', `preview/${version}/login.html`);
+    await expect(preview(page).locator('body')).toContainText(`© ${new Date().getFullYear()} Example Ltd`);
+    await expect(preview(page).locator('body')).not.toContainText('Mautic', { useInnerText: true });
+    await expect(preview(page).locator('.mautic-logo')).toBeHidden();
+    await expect(preview(page).locator('.btn-primary')).toHaveCSS('background-color', 'rgb(15, 118, 110)');
+    // Mautic 7.3 has a new login page, with a heading.
+    await expect(preview(page).getByRole('heading', { name: 'Log in' })).toHaveCount(parseFloat(version) < 7.3 ? 0 : 1);
+    await page.screenshot({ path: testInfo.outputPath(`${version}.png`) });
+  }
+});
+
 test('links in the preview stay in the preview', async ({ page }) => {
   await preview(page).locator('.nav-sidebar a[href="/s/contacts"]').first().click();
   await expect(page.locator('#tab-title')).toHaveText('Contacts | Mautic');
