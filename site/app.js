@@ -1,4 +1,4 @@
-import { Color, envFile, EXTENSIONS, PREFIX, problem, stylesheet, svgRatio, TYPES } from './branding.js';
+import { Color, envFile, EXTENSIONS, parseEnv, PREFIX, problem, stylesheet, svgRatio, TYPES } from './branding.js';
 
 const DIRECTORY = 'branding';
 const SCREENS = { desktop: { width: 1280, height: 800 }, phone: { width: 390, height: 780 } };
@@ -24,8 +24,10 @@ const $ = (selector) => document.querySelector(selector);
 
 /** Texts, colors, sizes and the custom CSS, as typed. */
 const values = {};
-/** Chosen files: { name, url, ratio }. */
+/** Images: { path, url, ratio }. An imported one only has a path until its file is chosen. */
 const images = {};
+/** Path of an imported CSS file. */
+let cssPath = null;
 const fields = {};
 const view = { version: '', show: 'dashboard', theme: 'light', size: 'desktop' };
 
@@ -86,6 +88,18 @@ for (const field of document.querySelectorAll('.field')) {
     }
     control.append(parts.input);
     if (type === 'pixels') control.append('pixels');
+    if (type === 'stylesheet') {
+      parts.keptPath = element('span');
+      const remove = element('button', { type: 'button', textContent: 'Remove' });
+      remove.setAttribute('aria-label', `Remove: ${label}`);
+      remove.addEventListener('click', () => {
+        cssPath = null;
+        parts.input.focus();
+        update();
+      });
+      parts.kept = element('div', { className: 'kept' }, parts.keptPath, remove);
+      field.append(parts.kept);
+    }
   }
   parts.input.setAttribute('aria-describedby', `${help ? `${id}-help ` : ''}${id}-error`);
   parts.field = field;
@@ -105,6 +119,8 @@ async function setImage(name, file) {
   const { error, field } = fields[name];
   try {
     const image = await readImage(file, EXTENSIONS[name]);
+    // An imported setting keeps the directory it was in.
+    image.path = (images[name]?.path.match(/^.*\//)?.[0] ?? `${DIRECTORY}/`) + file.name;
     removeImage(name);
     images[name] = image;
     reveal(field);
@@ -141,15 +157,17 @@ async function readImage(file, extensions) {
     }
     ratio = image.naturalWidth / image.naturalHeight;
   }
-  return { name: file.name, url, ratio };
+  return { path: `${DIRECTORY}/${file.name}`, url, ratio };
 }
 
 function removeImage(name) {
-  if (images[name]) URL.revokeObjectURL(images[name].url);
+  if (images[name]?.url) URL.revokeObjectURL(images[name].url);
   delete images[name];
 }
 
 function clear() {
+  cssPath = null;
+  $('#imported').textContent = '';
   for (const name of Object.keys(TYPES)) {
     delete values[name];
     removeImage(name);
@@ -159,7 +177,10 @@ function clear() {
 
 function setValues(settings) {
   for (const [name, value] of Object.entries(settings)) {
-    values[name] = fields[name].input.value = value;
+    if (value === '') continue;
+    if (TYPES[name] === 'image') images[name] = { path: value };
+    else if (TYPES[name] === 'stylesheet') cssPath = value;
+    else values[name] = fields[name].input.value = value;
   }
 }
 
@@ -181,6 +202,42 @@ $('#example').addEventListener('click', async () => {
   update();
 });
 
+/* Import */
+
+const dialog = $('#import');
+
+$('#open-import').addEventListener('click', () => {
+  $('#import-text').value = '';
+  $('#import-error').textContent = '';
+  dialog.showModal();
+});
+$('#import-cancel').addEventListener('click', () => dialog.close());
+$('#import-text').addEventListener('input', () => ($('#import-error').textContent = ''));
+
+$('#import-submit').addEventListener('click', (event) => {
+  const { values: found, unknown, variables } = parseEnv($('#import-text').value);
+  const names = Object.keys(found).filter((name) => found[name] !== '');
+  if (!names.length) {
+    event.preventDefault(); // keeps the dialog open
+    $('#import-error').textContent = 'There are no settings that start with WHITELABEL_ in this text.';
+    return;
+  }
+
+  clear();
+  setValues(found);
+  $('#import-text').value = ''; // an .env file can contain passwords
+  const list = (settings) => settings.map((name) => PREFIX + name).join(', ');
+  $('#imported').textContent = [
+    `Imported ${names.length} ${names.length === 1 ? 'setting' : 'settings'}.`,
+    names.some((name) => TYPES[name] === 'image') && 'Choose your logo files below to see them in the preview. Their paths are kept either way.',
+    unknown.length && `Left out, because the plugin does not know them: ${list(unknown)}`,
+    variables.length && `Check these, they refer to other variables: ${list(variables)}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+  update();
+});
+
 /* Views */
 
 for (const group of document.querySelectorAll('.choice')) {
@@ -191,23 +248,26 @@ for (const group of document.querySelectorAll('.choice')) {
   });
 }
 
-/* Address of the page: keeps the settings, but no files and no CSS */
+/* Address of the page: keeps the settings, with the paths of files but not the files */
 
 function readAddress() {
   const settings = {};
   for (const [key, value] of new URLSearchParams(location.hash.slice(1))) {
     const name = key.toUpperCase();
-    if (['text', 'color', 'pixels'].includes(TYPES[name])) settings[name] = value;
+    if (Object.hasOwn(TYPES, name)) settings[name] = value;
   }
   setValues(settings);
 }
 
 function writeAddress() {
-  const settings = new URLSearchParams();
+  const address = new URLSearchParams();
+  const used = settings();
   for (const [name, type] of Object.entries(TYPES)) {
-    if (type !== 'stylesheet' && values[name]?.trim()) settings.set(name.toLowerCase(), values[name].trim());
+    // Mistakes are kept too, to be corrected later.
+    const value = used[name] ?? (type === 'stylesheet' ? '' : values[name]);
+    if (value?.trim()) address.set(name.toLowerCase(), value.trim());
   }
-  history.replaceState(null, '', settings.size ? `#${settings}` : location.pathname + location.search);
+  history.replaceState(null, '', address.size ? `#${address}` : location.pathname + location.search);
 }
 
 let addressTimer;
@@ -225,9 +285,11 @@ const isValid = (name) => problem(name, values[name] ?? '') === null;
 function settings() {
   const result = {};
   for (const [name, type] of Object.entries(TYPES)) {
-    if (type === 'image' && images[name]) result[name] = `${DIRECTORY}/${images[name].name}`;
-    else if (type === 'stylesheet' && values[name]?.trim()) result[name] = `${DIRECTORY}/custom.css`;
-    else if (values[name]?.trim() && isValid(name)) result[name] = values[name];
+    if (type === 'image') {
+      if (images[name] && !problem(name, images[name].path)) result[name] = images[name].path;
+    } else if (type === 'stylesheet') {
+      if (values[name]?.trim() || cssPath) result[name] = cssPath ?? `${DIRECTORY}/custom.css`;
+    } else if (values[name]?.trim() && isValid(name)) result[name] = values[name];
   }
   return result;
 }
@@ -236,9 +298,10 @@ function update() {
   for (const [name, { input, error, swatch, text, remove }] of Object.entries(fields)) {
     if (TYPES[name] === 'image') {
       const image = images[name];
-      text.replaceChildren(...(image ? [element('img', { src: image.url, alt: '' }), image.name] : ['Choose a file or drop it here']));
+      if (image?.url) text.replaceChildren(element('img', { src: image.url, alt: '' }), fileName(image.path));
+      else text.textContent = image ? `${image.path} (choose the file to see it)` : 'Choose a file or drop it here';
       remove.hidden = !image;
-      error.textContent = '';
+      error.textContent = (image && problem(name, image.path)) ?? '';
       continue;
     }
     const message = problem(name, values[name] ?? '');
@@ -250,6 +313,10 @@ function update() {
       swatch.value = color?.toHex() ?? '#888888';
     }
   }
+
+  const { kept, keptPath } = fields.CUSTOM_CSS;
+  kept.hidden = cssPath === null || Boolean(values.CUSTOM_CSS?.trim());
+  keptPath.textContent = `${cssPath} is kept. Paste its content to see it in the preview.`;
 
   const text = Color.fromHex((values.SIDEBAR_TEXT ?? '').trim());
   const background = Color.fromHex((values.SIDEBAR_BACKGROUND ?? '').trim());
@@ -266,7 +333,7 @@ function update() {
   const used = settings();
   $('#env').textContent = envFile(used) || '# Change a setting to see it here\n';
   for (const button of document.querySelectorAll('[data-copy="env"]')) button.disabled = Object.keys(used).length === 0;
-  const invalid = Object.keys(fields).filter((name) => !isValid(name) && TYPES[name] !== 'image');
+  const invalid = Object.keys(fields).filter((name) => problem(name, images[name]?.path ?? values[name] ?? '') !== null);
   $('#problems').textContent = invalid.length ? `Left out until corrected: ${invalid.map((name) => PREFIX + name).join(', ')}` : '';
   listFiles(used);
 
@@ -275,12 +342,18 @@ function update() {
   showPreview();
 }
 
+function fileName(path) {
+  return path.split('/').pop();
+}
+
+/** The files that were chosen here. Imported settings refer to files that are already in the project. */
 function listFiles(used) {
   const names = new Map();
   const items = [];
   for (const [name, type] of Object.entries(TYPES)) {
-    if (!used[name] || !['image', 'stylesheet'].includes(type)) continue;
-    const file = used[name].slice(DIRECTORY.length + 1);
+    const isHere = type === 'image' ? images[name]?.url : type === 'stylesheet' && values[name]?.trim();
+    if (!used[name] || !isHere) continue;
+    const file = used[name];
     if (names.has(file) && names.get(file) !== images[name]?.ratio) {
       items.push(element('li', {}, element('span', { className: 'error', textContent: `Two different files are called ${file}. Rename one of them.` })));
     } else if (!names.has(file)) {
@@ -289,7 +362,7 @@ function listFiles(used) {
         const download = element('button', { type: 'button', textContent: 'Download' });
         download.addEventListener('click', () => {
           const url = URL.createObjectURL(new Blob([values.CUSTOM_CSS], { type: 'text/css' }));
-          element('a', { href: url, download: 'custom.css' }).click();
+          element('a', { href: url, download: fileName(file) }).click();
           setTimeout(() => URL.revokeObjectURL(url), 1000);
         });
         item.append(download);
@@ -374,8 +447,9 @@ function brandPreview() {
   const brand = used.BRAND?.trim();
   const footer = used.FOOTER?.trim().replaceAll('{year}', new Date().getFullYear());
 
-  const files = Object.fromEntries(Object.entries(images).map(([name, image]) => [name, image.url]));
-  const ratios = Object.fromEntries(Object.entries(images).map(([name, image]) => [name, image.ratio]));
+  const visible = Object.entries(images).filter(([, image]) => image.url);
+  const files = Object.fromEntries(visible.map(([name, image]) => [name, image.url]));
+  const ratios = Object.fromEntries(visible.map(([name, image]) => [name, image.ratio]));
   const css = `${stylesheet(used, files, ratios)}\n${values.CUSTOM_CSS ?? ''}`;
   if (style.textContent !== css) style.textContent = css;
 

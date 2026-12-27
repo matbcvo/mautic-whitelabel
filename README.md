@@ -11,7 +11,7 @@ Give Mautic your own name, logo, colors and texts. Install it with Composer, put
 | 7.x | 8.2 or newer | Supported |
 | 8.x (in development) | 8.4 or newer | Tested against the development branch |
 
-**[Try it in your browser](https://matbcvo.github.io/mautic-whitelabel/)**: pick your name, colors and logos, see them on real Mautic pages and copy the settings for `.env`.
+**[Try it in your browser](https://matbcvo.github.io/mautic-whitelabel/)**: pick your name, colors and logos, see them on real Mautic pages and copy the settings for `.env`. You can also import the settings you have now and adjust them.
 
 ## Installation
 

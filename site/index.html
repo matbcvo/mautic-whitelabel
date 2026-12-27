@@ -18,9 +18,11 @@
   <main>
     <form class="settings" autocomplete="off" aria-label="Settings">
       <div class="actions">
+        <button type="button" id="open-import">Import</button>
         <button type="button" id="example">Fill in an example</button>
         <button type="button" id="clear">Clear all</button>
       </div>
+      <p class="message" id="imported" role="status"></p>
 
       <fieldset>
         <legend>Texts</legend>
@@ -87,7 +89,7 @@
         <h2>Use these settings</h2>
         <ol>
           <li id="step-files" hidden>
-            <p>Put these files in a <code>branding</code> directory next to <code>composer.json</code>:</p>
+            <p>Put these files in your Mautic project, where <code>composer.json</code> is:</p>
             <ul id="files"></ul>
           </li>
           <li>
@@ -100,7 +102,7 @@
             <pre id="command" tabindex="0">php bin/console mautic:whitelabel</pre>
           </li>
         </ol>
-        <p>The plugin is not installed yet? See the <a href="https://github.com/matbcvo/mautic-whitelabel#installation">installation guide</a>. To save this setup or share it, copy the address of this page: it holds the texts and colors, but not the files.</p>
+        <p>The plugin is not installed yet? See the <a href="https://github.com/matbcvo/mautic-whitelabel#installation">installation guide</a>. To save this setup or share it, copy the address of this page: it holds the settings, but not the logos and CSS themselves.</p>
       </section>
 
       <footer class="legal">
@@ -108,6 +110,19 @@
       </footer>
     </div>
   </main>
+
+  <dialog id="import" aria-labelledby="import-title">
+    <form method="dialog">
+      <h2 id="import-title">Import settings</h2>
+      <p id="import-help">Paste your <code>.env</code>, or only the lines that start with <code>WHITELABEL_</code>. Everything else is ignored, and nothing leaves your browser. The current settings are replaced.</p>
+      <textarea id="import-text" rows="10" spellcheck="false" autocomplete="off" aria-labelledby="import-title" aria-describedby="import-help import-error"></textarea>
+      <p class="error" id="import-error" role="alert"></p>
+      <div class="actions">
+        <button type="submit" class="main" id="import-submit">Import</button>
+        <button type="button" id="import-cancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
 
   <script type="module" src="app.js"></script>
 </body>

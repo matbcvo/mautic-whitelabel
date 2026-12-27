@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { envFile, PREFIX, problem, stylesheet, svgRatio, TYPES } from '../../site/branding.js';
+import { envFile, parseEnv, PREFIX, problem, stylesheet, svgRatio, TYPES } from '../../site/branding.js';
 
 const root = new URL('../../', import.meta.url).pathname;
 
@@ -60,6 +60,27 @@ test('.env lines give back what was typed', () => {
   plugin(cases.map(envFile)).forEach(({ values }, i) => {
     const [name, value] = Object.entries(cases[i])[0];
     assert.deepEqual(values, { [PREFIX + name]: value });
+    assert.deepEqual(parseEnv(envFile(cases[i])), { values: cases[i], unknown: [], variables: [] });
+  });
+});
+
+test('an .env file is read in the same way', () => {
+  const lines = [
+    'Acme', '"Two words"', "'Two words'", 'plain # comment', '"quoted" # comment', "'quoted' # comment", 'a#b', '', '   ', '# comment', '"#abc"',
+    '"a \\"b\\" c"', "'a\\b'", '"a\\\\b"', '"\\$5"', "'$5'", '"$5"', '"5 $"', "It\\'s", '"It\'s"', '"a"b\'c\'', '"© {year} Ä"', '"tail"   ', 'branding/logo.svg   ',
+  ].map((value) => `OTHER="x"\nWHITELABEL_BRAND=${value}\nLAST=1\n`);
+  lines.push('export WHITELABEL_BRAND="exported"', 'WHITELABEL_BRAND=one\nWHITELABEL_BRAND=two', '#WHITELABEL_BRAND=off\n', 'WHITELABEL_BRAND="crlf"\r\nOTHER=1\r\n');
+
+  plugin(lines).forEach(({ values }, i) => {
+    assert.equal(parseEnv(lines[i]).values.BRAND, values.WHITELABEL_BRAND?.trim(), lines[i]);
+  });
+});
+
+test('importing copes with what the plugin would not', () => {
+  assert.deepEqual(parseEnv('WHITELABEL_PRIMARY_COLOR=#1a73e8\nWHITELABEL_COLOUR="x"\nWHITELABEL_BRAND="${APP_NAME}"\nWHITELABEL_FOOTER="$(date) x"\n'), {
+    values: { PRIMARY_COLOR: '#1a73e8', BRAND: '${APP_NAME}', FOOTER: '$(date) x' },
+    unknown: ['COLOUR'],
+    variables: ['BRAND', 'FOOTER'],
   });
 });
 

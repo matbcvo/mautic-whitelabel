@@ -88,6 +88,59 @@ test('every version of Mautic can be shown', async ({ page, request }, testInfo)
   }
 });
 
+test('settings can be imported, changed and copied', async ({ page }, testInfo) => {
+  await page.getByLabel('Header', { exact: true }).fill('#123456'); // is replaced
+  await page.getByRole('button', { name: 'Import' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
+  await expect(page.locator('#import-error')).toContainText('no settings that start with WHITELABEL_');
+  await page.locator('#import-text').fill(
+    [
+      'APP_ENV=prod',
+      'DATABASE_PASSWORD="secret"',
+      'WHITELABEL_BRAND="Old name" # comment',
+      "WHITELABEL_FOOTER='© {year} Example Ltd'",
+      'WHITELABEL_PRIMARY_COLOR=#0f766e',
+      'WHITELABEL_LOGO="files/brand/logo.svg"',
+      'WHITELABEL_CUSTOM_CSS="files/brand/extra.css"',
+      'WHITELABEL_COLOUR="red"',
+    ].join('\n'),
+  );
+  await expect(page.locator('#import-error')).toBeEmpty();
+  await page.screenshot({ path: testInfo.outputPath('dialog.png') });
+  await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.locator('#imported')).toContainText('Imported 5 settings.');
+  await expect(page.locator('#imported')).toContainText('WHITELABEL_COLOUR');
+  await expect(page.locator('#tab-title')).toHaveText('Dashboard | Old name');
+  await expect(page.locator('#step-files')).toBeHidden();
+  await page.screenshot({ path: testInfo.outputPath('imported.png') });
+
+  const lines = (brand: string) =>
+    [
+      `WHITELABEL_BRAND="${brand}"`,
+      'WHITELABEL_FOOTER="© {year} Example Ltd"',
+      'WHITELABEL_PRIMARY_COLOR="#0f766e"',
+      'WHITELABEL_LOGO="files/brand/logo.svg"',
+      'WHITELABEL_CUSTOM_CSS="files/brand/extra.css"',
+      '',
+    ].join('\n');
+  await page.getByLabel('Name', { exact: true }).fill('New name');
+  await page.getByRole('button', { name: 'Copy settings' }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(lines('New name'));
+
+  // The paths also survive a reload, and the preview works once the files are there.
+  await expect(page).toHaveURL(/brand=New\+name.*logo=/);
+  await page.reload();
+  await expect(page.locator('#env')).toHaveText(lines('New name'));
+  await page.getByLabel('Logo', { exact: true }).setInputFiles(join(branding, 'logo.svg'));
+  await expect(preview(page).locator('#app-header .brand-logo--desktop > svg').first()).toBeHidden();
+  await page.getByLabel('Added after everything else', { exact: true }).fill('#app-footer { letter-spacing: 3px; }');
+  await expect(preview(page).locator('#app-footer')).toHaveCSS('letter-spacing', '3px');
+  await expect(page.locator('#env')).toHaveText(lines('New name'));
+  await expect(page.locator('#files code')).toHaveText(['files/brand/logo.svg', 'files/brand/extra.css']);
+  expect(page.url()).not.toContain('secret');
+});
+
 test('links in the preview stay in the preview', async ({ page }) => {
   await preview(page).locator('.nav-sidebar a[href="/s/contacts"]').first().click();
   await expect(page.locator('#tab-title')).toHaveText('Contacts | Mautic');
@@ -126,7 +179,7 @@ test('the address keeps the settings, and copying works', async ({ page }) => {
 });
 
 test('custom CSS is applied and can be downloaded', async ({ page }) => {
-  await page.getByLabel('Added after everything else').fill('#app-footer { letter-spacing: 3px; }');
+  await page.getByLabel('Added after everything else', { exact: true }).fill('#app-footer { letter-spacing: 3px; }');
   await expect(preview(page).locator('#app-footer')).toHaveCSS('letter-spacing', '3px');
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download' }).click();
