@@ -156,11 +156,11 @@ npm run e2e
 
 Add `BROWSER_CHANNEL=chrome` to use the Chrome you already have. After changing the plugin, install it again with `ddev exec tests/e2e/install-plugin.sh .mautic`.
 
-The [settings composer](https://matbcvo.github.io/mautic-whitelabel/) is in `site`. It previews pages saved from a real Mautic, which are not kept in this repository. With DDEV running:
+The [settings composer](https://matbcvo.github.io/mautic-whitelabel/) is in `site`. It previews pages saved from real installations of Mautic 7.2, the last release with the old login page, and of the newest release. The saved pages are not kept in this repository. With DDEV running:
 
 ```sh
 ddev exec -d /var/www/html/.mautic php bin/console mautic:whitelabel --reset
-MAUTIC_URL=https://mautic-whitelabel-dev.ddev.site npm run site:capture
+MAUTIC_URL=https://mautic-whitelabel-dev.ddev.site npm run site:capture -- 7.3   # the version of that Mautic
 npm run site        # http://127.0.0.1:8090
 npm run site:test
 ```

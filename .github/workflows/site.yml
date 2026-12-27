@@ -31,9 +31,6 @@ jobs:
         options: >-
           --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
           --health-interval=5s --health-timeout=5s --health-retries=20
-    env:
-      MAUTIC_URL: http://127.0.0.1:8000
-      SITE_URL: http://127.0.0.1:8000
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
@@ -49,15 +46,25 @@ jobs:
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - name: Install Mautic
-        run: tests/e2e/install-mautic.sh .mautic '7.*'
+      # 7.2 is the last release with the old login page.
+      - name: Install Mautic 7.2 and the newest release
+        run: |
+          mysql -h 127.0.0.1 -uroot -proot -e 'CREATE DATABASE mautic_old'
+          DB_NAME=mautic_old SITE_URL=http://127.0.0.1:8072 tests/e2e/install-mautic.sh .mautic-old '7.2.*' > install-old.log 2>&1 & old=$!
+          SITE_URL=http://127.0.0.1:8000 tests/e2e/install-mautic.sh .mautic '7.*'
+          wait $old || { cat install-old.log; exit 1; }
         env:
           COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ github.token }}"}}'
-      - name: Start Mautic
-        run: tests/e2e/serve.sh .mautic > server.log 2>&1 &
-      - run: curl --retry 30 --retry-connrefused --retry-delay 1 -sSf -o /dev/null "$MAUTIC_URL/s/login"
       - name: Save the pages for the preview
-        run: npm run site:capture
+        run: |
+          capture() {
+            tests/e2e/serve.sh "$1" "127.0.0.1:$2" > "server-$2.log" 2>&1 &
+            curl --retry 30 --retry-connrefused --retry-delay 1 -sSf -o /dev/null "http://127.0.0.1:$2/s/login"
+            version=$(composer show --working-dir="$1" --locked --format=json mautic/core-lib | jq -r '.versions[0]' | grep -oE '[0-9]+\.[0-9]+' | head -1)
+            MAUTIC_URL="http://127.0.0.1:$2" npm run site:capture -- "$version"
+          }
+          capture .mautic-old 8072
+          capture .mautic 8000
       - run: npm run site:test
       - uses: actions/upload-artifact@v4
         if: failure()
@@ -65,7 +72,7 @@ jobs:
           name: settings-composer-tests
           path: |
             test-results
-            server.log
+            server-*.log
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main'
         with:

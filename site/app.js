@@ -27,7 +27,7 @@ const values = {};
 /** Chosen files: { name, url, ratio }. */
 const images = {};
 const fields = {};
-const view = { show: 'dashboard', theme: 'light', size: 'desktop' };
+const view = { version: '', show: 'dashboard', theme: 'light', size: 'desktop' };
 
 /* Settings */
 
@@ -323,7 +323,7 @@ const frame = $('#preview');
 let loaded; // the page in the frame and its original texts
 
 function showPreview() {
-  const source = `preview/${view.show}.html`;
+  const source = `preview/${view.version}/${view.show}.html`;
   if (frame.getAttribute('src') !== source) {
     loaded = undefined;
     frame.setAttribute('src', source);
@@ -400,6 +400,14 @@ function resize() {
   Object.assign(frame.style, { width: `${width}px`, height: `${height}px`, transform: `scale(${scale})` });
 }
 new ResizeObserver(resize).observe($('.stage'));
+
+/* Start: the pages of each version are made by tests/site/capture.mjs */
+
+const versions = await (await fetch('preview/versions.json')).json();
+view.version = versions[0];
+$('[data-choice="version"]').append(
+  ...versions.map((version) => element('button', { type: 'button', value: version, textContent: `Mautic ${version}` })),
+);
 
 readAddress();
 update();
