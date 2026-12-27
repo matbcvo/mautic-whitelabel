@@ -121,3 +121,20 @@ test('fits on a phone', async ({ page }, testInfo) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   await page.screenshot({ path: testInfo.outputPath('narrow.png'), fullPage: true });
 });
+
+test('fills the window, and only the columns scroll', async ({ page }, testInfo) => {
+  for (const [width, height] of [[1500, 950], [1366, 650], [1000, 700], [2200, 1300]]) {
+    await page.setViewportSize({ width, height });
+    const size = await page.evaluate(() => {
+      const { scrollWidth, scrollHeight } = document.documentElement;
+      return { scrollWidth, scrollHeight, bottom: document.querySelector('main')!.getBoundingClientRect().bottom };
+    });
+    expect(size).toEqual({ scrollWidth: width, scrollHeight: height, bottom: height });
+    await page.screenshot({ path: testInfo.outputPath(`${width}.png`) });
+  }
+  await page.locator('.legal').scrollIntoViewIfNeeded();
+  await expect(page.locator('.legal')).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 1366, height: 650 });
+  await page.locator('.legal').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath('end.png') });
+});
