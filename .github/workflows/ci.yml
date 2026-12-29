@@ -95,9 +95,10 @@ jobs:
         run: tests/e2e/serve.sh .mautic > server.log 2>&1 &
       - run: curl --retry 30 --retry-connrefused --retry-delay 1 -sSf -o /dev/null "$MAUTIC_URL/s/login"
       - name: Install the plugin and show what it changes
-        run: |
-          tests/e2e/diff.sh .mautic mautic-diff
-          cat mautic-diff/report.md >> "$GITHUB_STEP_SUMMARY"
+        run: tests/e2e/diff.sh .mautic mautic-diff
+      - name: Show the report
+        if: always()
+        run: cat mautic-diff/report.md >> "$GITHUB_STEP_SUMMARY" || true
       - uses: actions/upload-artifact@v7
         if: always()
         with:
