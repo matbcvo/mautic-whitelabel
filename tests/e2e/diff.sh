@@ -150,6 +150,7 @@ compare_pages stock plugin > "$out/1-plugin-pages.diff"
 { printf '\n### Pages\n'; block diff "$out/1-plugin-pages.diff"; } >> "$report"
 
 step 2-settings 1-plugin 'Adding the example settings and logos' add_settings
+{ printf '\n### Settings in .env.local\n'; block dotenv "$mautic/.env.local"; } >> "$report"
 
 step 3-branding 2-settings 'php bin/console mautic:whitelabel' console mautic:whitelabel
 save_pages branded
