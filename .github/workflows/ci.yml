@@ -91,13 +91,20 @@ jobs:
         run: tests/e2e/install-mautic.sh .mautic '${{ matrix.mautic }}'
         env:
           COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ github.token }}"}}'
-      - name: Install the plugin
-        run: tests/e2e/install-plugin.sh .mautic
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
       - name: Start Mautic
         run: tests/e2e/serve.sh .mautic > server.log 2>&1 &
       - run: curl --retry 30 --retry-connrefused --retry-delay 1 -sSf -o /dev/null "$MAUTIC_URL/s/login"
+      - name: Install the plugin and show what it changes
+        run: |
+          tests/e2e/diff.sh .mautic mautic-diff
+          cat mautic-diff/report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mautic-diff-${{ strategy.job-index }}
+          path: mautic-diff
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
       - run: npm run e2e
       - uses: actions/upload-artifact@v4
         if: always()

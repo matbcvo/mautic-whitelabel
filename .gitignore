@@ -5,6 +5,8 @@
 /.phpunit.cache
 /playwright-report
 /test-results
+/mautic-diff
+/server.log
 
 # Mautic installations used for testing
 /.mautic
