@@ -156,7 +156,7 @@ npm run e2e
 
 Add `BROWSER_CHANNEL=chrome` to use the Chrome you already have. After changing the plugin, install it again with `ddev exec tests/e2e/install-plugin.sh .mautic`.
 
-To see exactly what the plugin changes in Mautic, open the summary of a [CI run](https://github.com/matbcvo/mautic-whitelabel/actions/workflows/ci.yml). For every tested version it shows the differences in files, database and pages after installing the plugin, after `mautic:whitelabel` and after `--reset`. `tests/e2e/diff.sh` makes that report from a Mautic without the plugin.
+To see exactly what the plugin changes in Mautic, open the summary of a [CI run](https://github.com/matbcvo/mautic-whitelabel/actions/workflows/ci.yml). For every tested version it shows the differences in files, database and pages after installing the plugin, after `mautic:whitelabel` and after `--reset`. The run fails when the plugin changes the database or files outside `media/whitelabel`, or when `--reset` does not bring everything back. `tests/e2e/diff.sh` makes that report from a Mautic without the plugin.
 
 The [settings composer](https://matbcvo.github.io/mautic-whitelabel/) is in `site`. It previews pages saved from real installations of Mautic 7.2, the last release with the old login page, and of the newest release. The saved pages are not kept in this repository. With DDEV running:
 

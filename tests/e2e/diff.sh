@@ -6,7 +6,8 @@
 #
 # <mautic-dir> is an installation made by tests/e2e/install-mautic.sh, without the plugin,
 # that is being served at MAUTIC_URL. The result is <output-dir>/report.md, with the
-# complete diffs next to it.
+# complete diffs next to it. Fails when the plugin changes something it should not, or when
+# --reset does not bring everything back.
 #
 # Not compared: node_modules, and var, which holds the cache, logs and sessions.
 #
@@ -86,6 +87,11 @@ block() { # <language> <file>
     fi
 }
 
+# Fails the script at the end, when the report is complete.
+expect_empty() { # <file> <problem>
+    [[ ! -s "$1" ]] || echo "$2" >> "$work/problems"
+}
+
 # Runs a command and reports which files and database rows it changed.
 step() { # <name> <previous name> <title> <command...>
     local name="$1" previous="$2" title="$3"
@@ -98,6 +104,7 @@ step() { # <name> <previous name> <title> <command...>
     files diff --no-renames --name-status "$previous" "$name" > "$work/names"
     files diff --no-renames "$previous" "$name" > "$out/$name-files.diff"
     compare --label before --label after "$work/before.sql" "$work/after.sql" > "$out/$name-database.diff"
+    expect_empty "$out/$name-database.diff" "The database changed: $title"
     {
         printf '\n## %s\n\n### Files\n' "$title"
         block text "$work/names"
@@ -129,6 +136,7 @@ compare_pages() { # <from> <to>
 
 rm -rf "$out/pages" "$out"/*.diff
 git init --quiet --bare "$work/files.git"
+: > "$report"
 
 echo '== Mautic without the plugin'
 save_files stock
@@ -147,12 +155,15 @@ printf '# What the plugin changes in Mautic\n\nNot compared: `node_modules`, and
 step 1-plugin stock 'Installing the plugin' "$here/install-plugin.sh" "$mautic"
 save_pages plugin
 compare_pages stock plugin > "$out/1-plugin-pages.diff"
+expect_empty "$out/1-plugin-pages.diff" 'Pages changed before the branding was applied.'
 { printf '\n### Pages\n'; block diff "$out/1-plugin-pages.diff"; } >> "$report"
 
 step 2-settings 1-plugin 'Adding the example settings and logos' add_settings
 { printf '\n### Settings in .env.local\n'; block dotenv "$mautic/.env.local"; } >> "$report"
 
 step 3-branding 2-settings 'php bin/console mautic:whitelabel' console mautic:whitelabel
+grep -vP '\t(docroot/)?media/whitelabel/' "$work/names" > "$work/elsewhere" || true
+expect_empty "$work/elsewhere" 'mautic:whitelabel changed files outside media/whitelabel.'
 save_pages branded
 compare_pages plugin branded > "$out/3-branding-pages.diff"
 {
@@ -166,6 +177,8 @@ step 4-reset 3-branding 'php bin/console mautic:whitelabel --reset' console maut
 save_pages reset
 files diff --no-renames --name-status 2-settings 4-reset > "$work/left"
 compare_pages stock reset > "$out/4-reset-pages.diff"
+expect_empty "$work/left" 'Files are different after --reset than before the branding.'
+expect_empty "$out/4-reset-pages.diff" 'Pages are different after --reset than without the plugin.'
 {
     printf '\n### Files compared with before the branding\n'
     block text "$work/left"
@@ -174,3 +187,16 @@ compare_pages stock reset > "$out/4-reset-pages.diff"
 } >> "$report"
 
 echo "The report is in $report."
+
+if [[ -s "$work/problems" ]]; then
+    {
+        printf '# Problems\n\n'
+        sed 's/^/- /' "$work/problems"
+        printf '\n'
+        cat "$report"
+    } > "$work/report.md"
+    cp "$work/report.md" "$report"
+    printf '\nProblems:\n' >&2
+    cat "$work/problems" >&2
+    exit 1
+fi
