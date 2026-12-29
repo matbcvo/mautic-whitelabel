@@ -50,7 +50,7 @@ steady() {
         -e "s/(csrf[a-z]*[\"']? *[:=] *[\"'])[^\"']+/\1TOKEN/gi" \
         -e 's/menu-item-[0-9a-f]{13}/menu-item-ID/g' \
         -e 's/leadspace-gradient-[0-9]+/leadspace-gradient-ID/g' \
-        -e '/ProTip!|class="text-center text-secondary mt-12"/{n;s/[^ ].*/RANDOM TEXT/}'
+        -e '/ProTip!|class="text-center text-secondary mt-[a-z0-9]+"/{n;s/[^ ].*/RANDOM TEXT/}'
 }
 
 save_pages() {
